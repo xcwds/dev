@@ -24,7 +24,7 @@ sudo apt install docker-ce docker-ce-cli containerd.io docker-buildx-plugin dock
 sudo usermod -aG docker ${USER}
 
 sudo systemctl status docker
-docker run --rm hello-world
+sudo docker run --rm hello-world
 
 # Enable Docker to start on boot
 sudo systemctl enable docker
