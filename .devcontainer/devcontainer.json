@@ -1,0 +1,18 @@
+// A devcontainer with a Valet sidecar: the container you and your agents work
+// in has no route out and no GitHub credential; git, MCP and HTTPS go
+// through Valet, which checks each action against policy and audits it.
+// See README.md in this directory.
+{
+  "name": "dev (via Valet)",
+  "dockerComposeFile": "compose.yaml",
+  "service": "dev",
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "stopCompose",
+  "remoteUser": "vscode",
+  "features": {
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+  },
+  // Exchange the enrollment code for the job's session (first start, or
+  // after the job ended), then point git, the proxy and MCP at Valet.
+  "postStartCommand": "valet-setup"
+}
