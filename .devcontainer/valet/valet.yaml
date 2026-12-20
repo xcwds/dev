@@ -12,6 +12,7 @@ connectors: /etc/valet/connectors.yaml
 egress:
   allow:
     - api.anthropic.com
+    - platform.claude.com
     - registry.npmjs.org
     - pypi.org
     - files.pythonhosted.org
