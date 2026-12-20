@@ -1,0 +1,20 @@
+# The sidecar's valetd configuration. Listen addresses come from
+# compose.yaml; see Valet's valet.example.yaml for every setting.
+data_dir: /data
+master_key:
+  file: /keys/master.key
+log:
+  format: text
+connectors: /etc/valet/connectors.yaml
+
+# Hosts dev may reach through Valet's HTTPS proxy (Charon): package
+# registries and the agent's model API. Add what your project needs.
+egress:
+  allow:
+    - api.anthropic.com
+    - registry.npmjs.org
+    - pypi.org
+    - files.pythonhosted.org
+    - proxy.golang.org
+    - sum.golang.org
+    - storage.googleapis.com

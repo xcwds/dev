@@ -1,0 +1,103 @@
+# A devcontainer whose only way out is a Valet sidecar.
+#
+#   dev    the container you (and your agents) work in. It's only on agentnet,
+#          an internal network with no route out: git, MCP and HTTPS all go
+#          through Valet, and it never holds a GitHub credential.
+#   valet  the broker: on agentnet (agent ports) and egress (admin port and
+#          the way out). The admin port listens on egress only, so dev can't
+#          reach it.
+#   valet-init, valet-enroll
+#          one-shot helpers run before dev starts: make Valet's master key,
+#          then create a job and leave its one-time enrollment code for dev.
+#          They're on egress only, never on agentnet.
+#
+# No fixed subnets or host ports, so several projects can run at once.
+
+services:
+  dev:
+    build: &agent-image
+      context: .
+      args:
+        VALET_IMAGE: ${VALET_IMAGE:-ghcr.io/xcwds/valet:dev}
+    command: sleep infinity
+    volumes:
+      - ..:/workspace:cached
+      # The session (token, proxy env) survives restarts; valet-enroll
+      # writes the one-time code here.
+      - valet-session:/home/vscode/.valet
+    environment:
+      VALET_URL: http://valet:14401
+      VALET_ENROLL_CODE_FILE: /home/vscode/.valet/code
+      NO_PROXY: valet
+      no_proxy: valet
+      # valet-setup writes HTTPS_PROXY (it carries the session token) to
+      # ~/.valet/env; this makes every bash, interactive or not, load it.
+      BASH_ENV: /home/vscode/.valet/env
+      # Only the hosts in valet/valet.yaml are reachable through Valet.
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+    networks: [agentnet]
+    depends_on:
+      valet-enroll:
+        condition: service_completed_successfully
+
+  valet:
+    image: ${VALET_IMAGE:-ghcr.io/xcwds/valet:dev}
+    restart: unless-stopped
+    command: ["--config", "/etc/valet/valet.yaml"]
+    environment:
+      # Network-scoped aliases: valet-admin resolves only on egress and
+      # valet-agent only on agentnet, so each port binds to one network.
+      VALET_ADMIN_ADDR: valet-admin:14400
+      VALET_AGENT_ADDR: valet-agent:14401
+      VALET_EGRESS_ADDR: valet-agent:14402
+      VALET_ADMIN_URL: http://valet-admin:14400 # for `valet` run in this container
+    volumes:
+      - valet-data:/data
+      - valet-keys:/keys:ro
+      - ./valet:/etc/valet:ro
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/valet", "status"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    networks:
+      agentnet:
+        aliases: [valet-agent]
+      egress:
+        aliases: [valet-admin]
+        gw_priority: 1 # the default route goes via egress
+    depends_on:
+      valet-init:
+        condition: service_completed_successfully
+
+  valet-init:
+    build: *agent-image
+    user: root
+    command: ["/usr/local/bin/valet-init"]
+    volumes:
+      - valet-data:/data
+      - valet-keys:/keys
+    network_mode: none
+
+  valet-enroll:
+    build: *agent-image
+    user: root
+    command: ["/usr/local/bin/valet-enroll"]
+    env_file: valet/job.env
+    volumes:
+      - valet-data:/data:ro # the admin token; never mounted in dev
+      - valet-session:/session
+    networks: [egress]
+    depends_on:
+      valet:
+        condition: service_healthy
+
+networks:
+  agentnet:
+    internal: true # no route out: Valet is the only exit
+  egress: {}
+
+volumes:
+  valet-data: {} # Valet's database: secrets (encrypted), jobs, audit log
+  valet-keys: {} # the master key; back it up (README)
+  valet-session: {}
