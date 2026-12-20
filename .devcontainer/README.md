@@ -1,7 +1,7 @@
 # devcontainer with a Valet sidecar
 
 The container you and your agents work in (`dev`) has **no route out and no GitHub credential**. Everything goes through a [Valet](https://github.com/xcwds/valet) sidecar:
-- **git:** `https://github.com/…` is rewritten to Valet, which pushes and fetches with a short-lived upstream token.
+- **git:** GitHub remotes are rewritten to Valet, both `https://github.com/…` and SSH forms like `git@github.com:…`, so an SSH origin from your host works unchanged. Valet pushes and fetches with a short-lived upstream token.
 - **MCP:** GitHub tools for Claude Code.
 - **HTTPS:** a proxy limited to the hosts in `valet/valet.yaml`.
 
