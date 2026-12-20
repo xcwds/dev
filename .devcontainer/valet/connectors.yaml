@@ -5,12 +5,12 @@
 # private key). Then, from the host:
 #   .devcontainer/valet.sh account link github
 #
-# github:
-#   auth: user
-#   client_id: Iv23liExample
-#   owner: your-org        # jobs may only name repositories under this account
-#   login: your-login      # who Valet acts as
-#   # client_secret_secret: github/client-secret   # optional: refresh and revoke
+github:
+  auth: user
+  client_id: Iv23liRE9rU7pkbbPNZq
+  owner: xcwds        # jobs may only name repositories under this account
+  login: xcwds      # who Valet acts as
+  client_secret_secret: github/client-secret   # optional: refresh and revoke
 #
 # As the App itself (you hold its private key):
 #   .devcontainer/valet.sh secrets set github/app-key < app.private-key.pem
