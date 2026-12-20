@@ -13,9 +13,13 @@ if [ ! -s "$token_file" ]; then
 	valet session login --url "$VALET_URL" --token-file "$token_file"
 fi
 
-# Git: GitHub URLs go to Valet; the helper reads the token at use, so it's
-# never stored in the git config.
-git config --global url."$VALET_URL/git/github/".insteadOf https://github.com/
+# Git: GitHub URLs go to Valet, HTTPS and SSH forms alike: the workspace is
+# the host's checkout, whose origin may be git@github.com:…, and SSH has no
+# route out of agentnet. The host keeps its own config and keys. The helper
+# reads the token at use, so it's never stored in the git config.
+git config --global --replace-all url."$VALET_URL/git/github/".insteadOf https://github.com/
+git config --global --add url."$VALET_URL/git/github/".insteadOf git@github.com:
+git config --global --add url."$VALET_URL/git/github/".insteadOf ssh://git@github.com/
 git config --global credential."$VALET_URL".helper \
 	"!f() { test \"\$1\" = get && echo username=valet && echo \"password=\$(cat '$token_file')\"; }; f"
 
